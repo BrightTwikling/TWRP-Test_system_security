@@ -68,6 +68,7 @@ cc_defaults {
 
 cc_binary {
     name: "credstore",
+    recovery_available: true,
     defaults: [
         "credstore_defaults",
     ],

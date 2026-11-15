@@ -56,6 +56,7 @@ rust_test {
 
 cc_library {
     name: "libkm_compat",
+    recovery_available: true,
     srcs: ["km_compat.cpp"],
     defaults: [
         "keymint_use_latest_hal_aidl_ndk_shared",
@@ -82,6 +83,7 @@ cc_library {
 
 cc_library {
     name: "libkm_compat_service",
+    recovery_available: true,
     srcs: ["km_compat_service.cpp"],
     defaults: [
         "keymint_use_latest_hal_aidl_ndk_shared",

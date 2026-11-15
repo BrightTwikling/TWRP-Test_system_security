@@ -23,6 +23,7 @@ package {
 
 cc_library {
     name: "libkeystore2_aaid",
+    recovery_available: true,
     srcs: [
         "aaid.cpp",
     ],

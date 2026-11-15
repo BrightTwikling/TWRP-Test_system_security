@@ -33,6 +33,7 @@ aidl_interface {
             platform_apis: true,
         },
         ndk: {
+            enabled: true,
             apps_enabled: false,
             min_sdk_version: "30",
             apex_available: [
@@ -84,6 +85,7 @@ aidl_interface_defaults {
 
 aidl_interface {
     name: "android.security.authorization",
+    recovery_available: true,
     srcs: ["android/security/authorization/*.aidl"],
     defaults: ["android.hardware.security.keymint-latest-defaults"],
     imports: [
@@ -106,6 +108,7 @@ aidl_interface {
 
 aidl_interface {
     name: "android.security.apc",
+    recovery_available: true,
     srcs: ["android/security/apc/*.aidl"],
     unstable: true,
     backend: {
@@ -130,6 +133,9 @@ aidl_interface {
         "android.hardware.security.sharedsecret-V1",
     ],
     unstable: true,
+
+    recovery_available: true,
+
     backend: {
         java: {
             platform_apis: true,
@@ -146,6 +152,7 @@ aidl_interface {
 
 aidl_interface {
     name: "android.security.maintenance",
+    recovery_available: true,
     srcs: ["android/security/maintenance/*.aidl"],
     defaults: [
         "android.system.keystore2-latest-defaults",
