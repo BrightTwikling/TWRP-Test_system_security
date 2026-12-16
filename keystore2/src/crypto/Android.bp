@@ -36,6 +36,7 @@ rust_library {
         "libkeystore2_crypto",
     ],
     vendor_available: true,
+    recovery_available: true,
     apex_available: [
         "//apex_available:platform",
         "com.android.virt",
