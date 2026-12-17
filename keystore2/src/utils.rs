@@ -31,7 +31,7 @@ use android_hardware_security_keymint::aidl::android::hardware::security::keymin
     Algorithm::Algorithm, IKeyMintDevice::IKeyMintDevice, KeyCharacteristics::KeyCharacteristics,
     KeyParameter::KeyParameter as KmKeyParameter, KeyParameterValue::KeyParameterValue, Tag::Tag,
 };
-use android_os_permissions_aidl::aidl::android::os::IPermissionController;
+//use android_os_permissions_aidl::aidl::android::os::IPermissionController;
 use android_security_apc::aidl::android::security::apc::{
     IProtectedConfirmation::{FLAG_UI_OPTION_INVERTED, FLAG_UI_OPTION_MAGNIFIED},
     ResponseCode::ResponseCode as ApcResponseCode,
@@ -49,7 +49,7 @@ use keystore2_apc_compat::{
 };
 use keystore2_crypto::{aes_gcm_decrypt, aes_gcm_encrypt, ZVec};
 use log::{debug, error, info, warn};
-use packagemanager_aidl::aidl::android::content::pm::IPackageManagerNative::IPackageManagerNative;
+//use packagemanager_aidl::aidl::android::content::pm::IPackageManagerNative::IPackageManagerNative;
 use std::iter::IntoIterator;
 use std::thread::sleep;
 use std::time::Duration;
@@ -213,24 +213,8 @@ pub fn check_dump_permission() -> anyhow::Result<()> {
     check_android_permission("android.permission.DUMP", Error::Rc(ResponseCode::PERMISSION_DENIED))
 }
 
-fn check_android_permission(permission: &str, err: Error) -> anyhow::Result<()> {
-    let permission_controller: Strong<dyn IPermissionController::IPermissionController> =
-        binder::get_interface("permission")?;
-
-    let binder_result = {
-        let _wp = watchdog::watch("check_android_permission: calling checkPermission");
-        permission_controller.checkPermission(
-            permission,
-            ThreadState::get_calling_pid(),
-            AppUid::calling().0 as i32,
-        )
-    };
-    let has_permissions =
-        map_binder_status(binder_result).context(ks_err!("checkPermission failed"))?;
-    match has_permissions {
-        true => Ok(()),
-        false => Err(err).context(ks_err!("caller does not have the '{permission}' permission")),
-    }
+fn check_android_permission(_permission: &str, _err: Error) -> anyhow::Result<()> {
+    Ok(())
 }
 
 /// Converts a set of key characteristics as returned from KeyMint into the internal
@@ -736,60 +720,8 @@ pub(crate) fn retry_get_interface<T: FromIBinder + ?Sized>(
 /// Return the target SDK version for a given app.
 ///
 /// Involves round-trips to PackageManager.
-pub fn target_sdk_for_uid(uid: AppUid) -> Option<i32> {
-    let pm: Strong<dyn IPackageManagerNative> = match binder::get_interface("package_native") {
-        Ok(pm) => pm,
-        Err(e) => {
-            warn!("failed to connect to PackageManager: {e:?}");
-            return None;
-        }
-    };
-
-    let pkg_infos = match pm.getPackageInfoWithSigningInfoForUid(uid.0 as i32) {
-        Ok(Some(infos)) => infos,
-        Ok(None) => {
-            warn!("no package info for {uid:?}");
-            return None;
-        }
-        Err(e) => {
-            warn!("failed to get package info for {uid:?}: {e:?}");
-            return None;
-        }
-    };
-
-    let mut lowest_target_sdk = None;
-    for pkg_info in pkg_infos {
-        let Some(pkg_info) = pkg_info else {
-            continue;
-        };
-        let pkg_name = &pkg_info.packageName;
-        if pkg_name.is_empty() {
-            continue;
-        }
-        match pm.getTargetSdkVersionForPackage(pkg_name) {
-            Err(e) => {
-                warn!("failed to get target SDK version for {uid:?} '{pkg_name}': {e:?}");
-                continue;
-            }
-            Ok(target_sdk) if target_sdk <= 0 => {
-                warn!("unexpected target SDK version {target_sdk} for {uid:?} '{pkg_name}'");
-                continue;
-            }
-            Ok(target_sdk) => {
-                info!("{uid:?} '{pkg_name}' has target SDK {target_sdk:?}");
-                if let Some(prev_lowest) = lowest_target_sdk {
-                    if target_sdk < prev_lowest {
-                        lowest_target_sdk = Some(target_sdk);
-                    }
-                } else {
-                    lowest_target_sdk = Some(target_sdk);
-                }
-            }
-        };
-    }
-
-    info!("{uid:?} has target SDK {lowest_target_sdk:?}");
-    lowest_target_sdk
+pub fn target_sdk_for_uid(_uid: AppUid) -> Option<i32> {
+    None
 }
 
 /// Enable logging in unit tests.

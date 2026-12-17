@@ -21,7 +21,6 @@ use android_system_keystore2::aidl::android::system::keystore2::{
 };
 use libc::uid_t;
 use log::info;
-use structured_log::{structured_log, LOG_ID_SECURITY};
 
 const TAG_KEY_GENERATED: u32 = 210024;
 const TAG_KEY_IMPORTED: u32 = 210025;
@@ -58,20 +57,6 @@ pub fn log_key_deleted(key: &KeyDescriptor, calling_app: uid_t, success: bool) {
 }
 
 /// Logs key integrity violation to NIAP audit log.
-pub fn log_key_integrity_violation(key: &KeyDescriptor) {
-    let owner = key_owner(key.domain, key.nspace, key.nspace as i32);
-    let alias = String::from(key.alias.as_ref().map_or("none", String::as_str));
-    LOGS_HANDLER.queue_lo(move |_| {
-        let _result =
-            structured_log!(log_id: LOG_ID_SECURITY, TAG_KEY_INTEGRITY_VIOLATION, alias, owner);
-    });
-}
+pub fn log_key_integrity_violation(_key: &KeyDescriptor) {}
 
-fn log_key_event(tag: u32, key: &KeyDescriptor, calling_app: uid_t, success: bool) {
-    let owner = key_owner(key.domain, key.nspace, calling_app as i32);
-    let alias = String::from(key.alias.as_ref().map_or("none", String::as_str));
-    LOGS_HANDLER.queue_lo(move |_| {
-        let _result =
-            structured_log!(log_id: LOG_ID_SECURITY, tag, i32::from(success), alias, owner);
-    });
-}
+fn log_key_event(_tag: u32, _key: &KeyDescriptor, _calling_app: uid_t, _success: bool) {}

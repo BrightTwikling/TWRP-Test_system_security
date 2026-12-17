@@ -35,10 +35,10 @@ use android_hardware_security_keymint::aidl::android::hardware::security::keymin
     KeyMintHardwareInfo::KeyMintHardwareInfo, SecurityLevel::SecurityLevel,
 };
 use android_hardware_security_keymint::binder::{StatusCode, Strong};
-use android_hardware_security_rkp::aidl::android::hardware::security::keymint::{
-    IRemotelyProvisionedComponent::BpRemotelyProvisionedComponent,
-    IRemotelyProvisionedComponent::IRemotelyProvisionedComponent,
-};
+//use android_hardware_security_rkp::aidl::android::hardware::security::keymint::{
+//    IRemotelyProvisionedComponent::BpRemotelyProvisionedComponent,
+//    IRemotelyProvisionedComponent::IRemotelyProvisionedComponent,
+//};
 use android_hardware_security_secureclock::aidl::android::hardware::security::secureclock::{
     ISecureClock::BpSecureClock, ISecureClock::ISecureClock,
 };
@@ -420,30 +420,8 @@ pub fn get_timestamp_service() -> Result<Strong<dyn ISecureClock>> {
 
 /// Get the service name of a remotely provisioned component corresponding to given security level.
 pub fn get_remotely_provisioned_component_name(security_level: &SecurityLevel) -> Result<String> {
-    let remote_prov_descriptor: &str =
-        <BpRemotelyProvisionedComponent as IRemotelyProvisionedComponent>::get_descriptor();
-
-    match *security_level {
-        SecurityLevel::TRUSTED_ENVIRONMENT => {
-            let instance = format!("{remote_prov_descriptor}/default");
-            if is_declared(&instance)? {
-                Some(instance)
-            } else {
-                None
-            }
-        }
-        SecurityLevel::STRONGBOX => {
-            let instance = format!("{remote_prov_descriptor}/strongbox");
-            if is_declared(&instance)? {
-                Some(instance)
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-    .ok_or(Error::Km(ErrorCode::HARDWARE_TYPE_UNAVAILABLE))
-    .context(ks_err!("Failed to get rpc for sec level {:?}", *security_level))
+    Err(Error::Km(ErrorCode::HARDWARE_TYPE_UNAVAILABLE))
+        .context(ks_err!("RKP is disabled in recovery for sec level {:?}", *security_level))
 }
 
 /// Whether boot is complete.

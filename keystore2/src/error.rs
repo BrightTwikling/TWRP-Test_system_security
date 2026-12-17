@@ -28,15 +28,15 @@
 //! be added every time an error is forwarded.
 
 pub use android_hardware_security_keymint::aidl::android::hardware::security::keymint::ErrorCode::ErrorCode;
-use android_security_rkp_aidl::aidl::android::security::rkp::IGetKeyCallback::ErrorCode::ErrorCode as GetKeyErrorCode;
+//use android_security_rkp_aidl::aidl::android::security::rkp::IGetKeyCallback::ErrorCode::ErrorCode as GetKeyErrorCode;
 pub use android_system_keystore2::aidl::android::system::keystore2::ResponseCode::ResponseCode;
 use android_system_keystore2::binder::{
     ExceptionCode, Result as BinderResult, Status as BinderStatus, StatusCode,
 };
 use keystore2_selinux as selinux;
 use log::{error, warn};
-use postprocessor_client::Error as PostProcessorError;
-use rkpd_client::Error as RkpdError;
+//use postprocessor_client::Error as PostProcessorError;
+//use rkpd_client::Error as RkpdError;
 use std::cmp::PartialEq;
 use std::ffi::CString;
 
@@ -73,55 +73,49 @@ impl Error {
     }
 }
 
-impl From<RkpdError> for Error {
-    fn from(e: RkpdError) -> Self {
-        match e {
-            RkpdError::RequestCancelled | RkpdError::GetRegistrationFailed => {
-                Error::Rc(ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR)
-            }
-            RkpdError::GetKeyFailed(e) => {
-                let response_code = match e {
-                    GetKeyErrorCode::ERROR_UNKNOWN => ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR,
-                    GetKeyErrorCode::ERROR_PERMANENT => ResponseCode::OUT_OF_KEYS_PERMANENT_ERROR,
-                    GetKeyErrorCode::ERROR_PENDING_INTERNET_CONNECTIVITY => {
-                        ResponseCode::OUT_OF_KEYS_PENDING_INTERNET_CONNECTIVITY
-                    }
-                    GetKeyErrorCode::ERROR_REQUIRES_SECURITY_PATCH => {
-                        ResponseCode::OUT_OF_KEYS_REQUIRES_SYSTEM_UPGRADE
-                    }
-                    _ => {
-                        error!("Unexpected get key error from rkpd: {e:?}");
-                        ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR
-                    }
-                };
-                Error::Rc(response_code)
-            }
-            RkpdError::RetryableTimeout => Error::Rc(ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR),
-            RkpdError::StoreUpgradedKeyFailed | RkpdError::Timeout => {
-                Error::Rc(ResponseCode::SYSTEM_ERROR)
-            }
-            RkpdError::BinderTransaction(s) => Error::BinderTransaction(s),
-        }
-    }
-}
+//impl From<RkpdError> for Error {
+//    fn from(e: RkpdError) -> Self {
+//        match e {
+//            RkpdError::RequestCancelled | RkpdError::GetRegistrationFailed => {
+//                Error::Rc(ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR)
+//            }
+//            RkpdError::GetKeyFailed(e) => {
+//                let response_code = match e {
+//                    GetKeyErrorCode::ERROR_UNKNOWN => ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR,
+//                    GetKeyErrorCode::ERROR_PERMANENT => ResponseCode::OUT_OF_KEYS_PERMANENT_ERROR,
+//                    GetKeyErrorCode::ERROR_PENDING_INTERNET_CONNECTIVITY => {
+//                        ResponseCode::OUT_OF_KEYS_PENDING_INTERNET_CONNECTIVITY
+//                    }
+//                    GetKeyErrorCode::ERROR_REQUIRES_SECURITY_PATCH => {
+//                        ResponseCode::OUT_OF_KEYS_REQUIRES_SYSTEM_UPGRADE
+//                    }
+//                    _ => {
+//                        error!("Unexpected get key error from rkpd: {e:?}");
+//                        ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR
+//                    }
+//                };
+//                Error::Rc(response_code)
+//            }
+//            RkpdError::RetryableTimeout => Error::Rc(ResponseCode::OUT_OF_KEYS_TRANSIENT_ERROR),
+//            RkpdError::StoreUpgradedKeyFailed | RkpdError::Timeout => {
+//                Error::Rc(ResponseCode::SYSTEM_ERROR)
+//            }
+//            RkpdError::BinderTransaction(s) => Error::BinderTransaction(s),
+//        }
+//    }
+//}
 
-impl From<PostProcessorError> for Error {
-    fn from(e: PostProcessorError) -> Self {
-        match e {
-            PostProcessorError(s) => Error::BinderTransaction(s),
-        }
-    }
-}
+//impl From<PostProcessorError> for Error {
+//    fn from(e: PostProcessorError) -> Self {
+//        match e {
+//            PostProcessorError(s) => Error::BinderTransaction(s),
+//        }
+//    }
+//}
 
 /// Maps an `rkpd_client::Error` that is wrapped with an `anyhow::Error` to a keystore2 `Error`.
-pub fn wrapped_rkpd_error_to_ks_error(e: &anyhow::Error) -> Error {
-    match e.downcast_ref::<RkpdError>() {
-        Some(e) => Error::from(*e),
-        None => {
-            error!("Failed to downcast the anyhow::Error to rkpd_client::Error: {e:?}");
-            Error::Rc(ResponseCode::SYSTEM_ERROR)
-        }
-    }
+pub fn wrapped_rkpd_error_to_ks_error(_e: &anyhow::Error) -> Error {
+    Error::Rc(ResponseCode::SYSTEM_ERROR)
 }
 
 /// Helper function to map the binder status we get from calls into KeyMint

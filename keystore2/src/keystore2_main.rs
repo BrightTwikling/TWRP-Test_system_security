@@ -17,12 +17,12 @@
 use keystore2::entropy;
 use keystore2::globals::ENFORCEMENTS;
 use keystore2::maintenance::Maintenance;
-use keystore2::metrics::Metrics;
+//use keystore2::metrics::Metrics;
 use keystore2::metrics_store;
 use keystore2::service::KeystoreService;
 use keystore2::{apc::ApcManager, shared_secret_negotiation};
 use keystore2::{authorization::AuthorizationManager, id_rotation::IdRotationState};
-use legacykeystore::LegacyKeystore;
+//use legacykeystore::LegacyKeystore;
 use log::{error, info};
 use rusqlite::trace as sqlite_trace;
 use std::{os::raw::c_int, panic, path::Path, sync::mpsc::channel};
@@ -30,9 +30,9 @@ use std::{os::raw::c_int, panic, path::Path, sync::mpsc::channel};
 static KS2_SERVICE_NAME: &str = "android.system.keystore2.IKeystoreService/default";
 static APC_SERVICE_NAME: &str = "android.security.apc";
 static AUTHORIZATION_SERVICE_NAME: &str = "android.security.authorization";
-static METRICS_SERVICE_NAME: &str = "android.security.metrics";
-static USER_MANAGER_SERVICE_NAME: &str = "android.security.maintenance";
-static LEGACY_KEYSTORE_SERVICE_NAME: &str = "android.security.legacykeystore";
+//static METRICS_SERVICE_NAME: &str = "android.security.metrics";
+//static USER_MANAGER_SERVICE_NAME: &str = "android.security.maintenance";
+//static LEGACY_KEYSTORE_SERVICE_NAME: &str = "android.security.legacykeystore";
 
 /// Keystore 2.0 takes one argument which is a path indicating its designated working directory.
 fn main() {
@@ -128,34 +128,34 @@ fn main() {
             panic!("Failed to register service {AUTHORIZATION_SERVICE_NAME} because of {e:?}.");
         });
 
-    let (delete_listener, legacykeystore) = LegacyKeystore::new_native_binder(
-        &keystore2::globals::DB_PATH.read().expect("Could not get DB_PATH."),
-    );
+//    let (delete_listener, legacykeystore) = LegacyKeystore::new_native_binder(
+//        &keystore2::globals::DB_PATH.read().expect("Could not get DB_PATH."),
+//    );
 
-    let maintenance_service = Maintenance::new_native_binder(delete_listener).unwrap_or_else(|e| {
-        panic!("Failed to create service {USER_MANAGER_SERVICE_NAME} because of {e:?}.");
-    });
-    binder::add_service(USER_MANAGER_SERVICE_NAME, maintenance_service.as_binder()).unwrap_or_else(
-        |e| {
-            panic!("Failed to register service {USER_MANAGER_SERVICE_NAME} because of {e:?}.");
-        },
-    );
+//    let maintenance_service = Maintenance::new_native_binder(delete_listener).unwrap_or_else(|e| {
+//        panic!("Failed to create service {USER_MANAGER_SERVICE_NAME} because of {e:?}.");
+//    });
+//    binder::add_service(USER_MANAGER_SERVICE_NAME, maintenance_service.as_binder()).unwrap_or_else(
+//        |e| {
+//            panic!("Failed to register service {USER_MANAGER_SERVICE_NAME} because of {e:?}.");
+//        },
+//    );
 
-    let metrics_service = Metrics::new_native_binder().unwrap_or_else(|e| {
-        panic!("Failed to create service {METRICS_SERVICE_NAME} because of {e:?}.");
-    });
-    binder::add_service(METRICS_SERVICE_NAME, metrics_service.as_binder()).unwrap_or_else(|e| {
-        panic!("Failed to register service {METRICS_SERVICE_NAME} because of {e:?}.");
-    });
+//    let metrics_service = Metrics::new_native_binder().unwrap_or_else(|e| {
+//        panic!("Failed to create service {METRICS_SERVICE_NAME} because of {e:?}.");
+//    });
+//    binder::add_service(METRICS_SERVICE_NAME, metrics_service.as_binder()).unwrap_or_else(|e| {
+//        panic!("Failed to register service {METRICS_SERVICE_NAME} because of {e:?}.");
+//    });
 
-    binder::add_service(LEGACY_KEYSTORE_SERVICE_NAME, legacykeystore.as_binder()).unwrap_or_else(
-        |e| {
-            panic!("Failed to register service {LEGACY_KEYSTORE_SERVICE_NAME} because of {e:?}.");
-        },
-    );
-
-    info!("Successfully registered Keystore 2.0 service.");
-
-    info!("Joining thread pool now.");
-    binder::ProcessState::join_thread_pool();
+//    binder::add_service(LEGACY_KEYSTORE_SERVICE_NAME, legacykeystore.as_binder()).unwrap_or_else(
+//        |e| {
+//            panic!("Failed to register service {LEGACY_KEYSTORE_SERVICE_NAME} because of {e:?}.");
+//        },
+//    );
+//
+//    info!("Successfully registered Keystore 2.0 service.");
+//
+//    info!("Joining thread pool now.");
+//    binder::ProcessState::join_thread_pool();
 }

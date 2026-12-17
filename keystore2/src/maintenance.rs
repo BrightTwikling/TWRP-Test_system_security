@@ -32,18 +32,18 @@ use crate::utils::{
 use android_hardware_security_keymint::aidl::android::hardware::security::keymint::{
     ErrorCode::ErrorCode, IKeyMintDevice::IKeyMintDevice, KeyParameter::KeyParameter, KeyParameterValue::KeyParameterValue, SecurityLevel::SecurityLevel, Tag::Tag,
 };
-use apex_aidl_interface::aidl::android::apex::{
-    IApexService::IApexService,
-};
+//use apex_aidl_interface::aidl::android::apex::{
+//    IApexService::IApexService,
+//};
 use android_security_maintenance::aidl::android::security::maintenance::IKeystoreMaintenance::{
     BnKeystoreMaintenance, IKeystoreMaintenance,
 };
 use android_security_maintenance::binder::{
     BinderFeatures, Interface, Result as BinderResult, Strong,
 };
-use android_security_metrics::aidl::android::security::metrics::{
-    KeystoreAtomPayload::KeystoreAtomPayload::StorageStats
-};
+//use android_security_metrics::aidl::android::security::metrics::{
+//    KeystoreAtomPayload::KeystoreAtomPayload::StorageStats
+//};
 use android_system_keystore2::aidl::android::system::keystore2::KeyDescriptor::KeyDescriptor;
 use android_system_keystore2::aidl::android::system::keystore2::ResponseCode::ResponseCode;
 use anyhow::{anyhow, Context, Result};
@@ -253,19 +253,7 @@ impl Maintenance {
     /// - the `apexd.status` property is unable to be monitored
     /// - the `keystore.module_hash.sent` property cannot be updated
     pub fn check_send_module_info() {
-        if rustutils::system_properties::read_bool("keystore.module_hash.sent", false)
-            .unwrap_or(false)
-        {
-            info!("Module info has already been sent.");
-            return;
-        }
-        std::thread::spawn(move || {
-            // Wait for apex info to be available before populating.
-            Self::watch_apex_info().unwrap_or_else(|e| {
-                error!("failed to monitor apexd.status property: {e:?}");
-                panic!("Terminating due to inaccessibility of apexd.status property, blocking boot: {e:?}");
-            });
-        });
+        info!("Skipping check_send_module_info in recovery.");
     }
 
     /// Watch the `apexd.status` system property, and read apex module information once
@@ -316,20 +304,7 @@ impl Maintenance {
     }
 
     fn read_apex_info() -> Result<Vec<ModuleInfo>> {
-        let _wp = wd::watch("read_apex_info via IApexService.getActivePackages()");
-        let apexd: Strong<dyn IApexService> =
-            wait_for_interface("apexservice").context("failed to AIDL connect to apexd")?;
-        let packages = apexd.getActivePackages().context("failed to retrieve active packages")?;
-        packages
-            .into_iter()
-            .map(|pkg| {
-                info!("apex modules += {} version {}", pkg.moduleName, pkg.versionCode);
-                let name = OctetString::new(pkg.moduleName.as_bytes()).map_err(|e| {
-                    anyhow!("failed to convert '{}' to OCTET_STRING: {e:?}", pkg.moduleName)
-                })?;
-                Ok(ModuleInfo { name, version: pkg.versionCode })
-            })
-            .collect()
+        Ok(Vec::new())
     }
 
     fn migrate_key_namespace(source: &KeyDescriptor, destination: &KeyDescriptor) -> Result<()> {
@@ -455,67 +430,67 @@ impl Maintenance {
         }
 
         // Display database size information.
-        match crate::metrics_store::pull_storage_stats() {
-            Ok(atoms) => {
-                writeln!(f, "Database size information (in bytes):")?;
-                for atom in atoms {
-                    if let StorageStats(stats) = &atom.payload {
-                        let stype = format!("{:?}", stats.storage_type);
-                        if stats.unused_size == 0 {
-                            writeln!(f, "  {:<40}: {:>12}", stype, stats.size)?;
-                        } else {
-                            writeln!(
-                                f,
-                                "  {:<40}: {:>12} (unused {})",
-                                stype, stats.size, stats.unused_size
-                            )?;
-                        }
-                    }
-                }
-            }
-            Err(e) => {
-                writeln!(f, "Failed to retrieve storage stats: {e:?}")?;
-            }
-        }
-        writeln!(f)?;
-
-        // Display database config information.
-        writeln!(f, "Database configuration:")?;
-        DB.with(|db| -> std::io::Result<()> {
-            let pragma_str = |f: &mut dyn std::io::Write, name| -> std::io::Result<()> {
-                let mut db = db.borrow_mut();
-                let value: String = db
-                    .pragma(name)
-                    .unwrap_or_else(|e| format!("unknown value for '{name}', failed: {e:?}"));
-                writeln!(f, "  {name} = {value}")
-            };
-            let pragma_i32 = |f: &mut dyn std::io::Write, name| -> std::io::Result<()> {
-                let mut db = db.borrow_mut();
-                let value: i32 = db.pragma(name).unwrap_or_else(|e| {
-                    error!("unknown value for '{name}', failed: {e:?}");
-                    -1
-                });
-                writeln!(f, "  {name} = {value}")
-            };
-            pragma_i32(f, "auto_vacuum")?;
-            pragma_str(f, "journal_mode")?;
-            pragma_i32(f, "journal_size_limit")?;
-            pragma_i32(f, "synchronous")?;
-            pragma_i32(f, "schema_version")?;
-            pragma_i32(f, "user_version")?;
-            Ok(())
-        })?;
-        writeln!(f)?;
-
-        // Display accumulated metrics.
-        writeln!(f, "Metrics information:")?;
-        writeln!(f)?;
-        write!(f, "{:?}", *crate::metrics_store::METRICS_STORE)?;
-        writeln!(f)?;
-
-        // Reminder: any additional information added to the `dump_state()` output needs to be
-        // careful not to include confidential information (e.g. key material).
-
+//        match crate::metrics_store::pull_storage_stats() {
+//            Ok(atoms) => {
+//                writeln!(f, "Database size information (in bytes):")?;
+//                for atom in atoms {
+//                    if let StorageStats(stats) = &atom.payload {
+//                        let stype = format!("{:?}", stats.storage_type);
+//                        if stats.unused_size == 0 {
+//                            writeln!(f, "  {:<40}: {:>12}", stype, stats.size)?;
+//                        } else {
+//                            writeln!(
+//                                f,
+//                                "  {:<40}: {:>12} (unused {})",
+//                                stype, stats.size, stats.unused_size
+//                            )?;
+//                        }
+//                    }
+//                }
+//            }
+//            Err(e) => {
+//                writeln!(f, "Failed to retrieve storage stats: {e:?}")?;
+//            }
+//        }
+//        writeln!(f)?;
+//
+//        // Display database config information.
+//        writeln!(f, "Database configuration:")?;
+//        DB.with(|db| -> std::io::Result<()> {
+//            let pragma_str = |f: &mut dyn std::io::Write, name| -> std::io::Result<()> {
+//                let mut db = db.borrow_mut();
+//                let value: String = db
+//                    .pragma(name)
+//                    .unwrap_or_else(|e| format!("unknown value for '{name}', failed: {e:?}"));
+//                writeln!(f, "  {name} = {value}")
+//            };
+//            let pragma_i32 = |f: &mut dyn std::io::Write, name| -> std::io::Result<()> {
+//                let mut db = db.borrow_mut();
+//                let value: i32 = db.pragma(name).unwrap_or_else(|e| {
+//                    error!("unknown value for '{name}', failed: {e:?}");
+//                    -1
+//                });
+//                writeln!(f, "  {name} = {value}")
+//            };
+//            pragma_i32(f, "auto_vacuum")?;
+//            pragma_str(f, "journal_mode")?;
+//            pragma_i32(f, "journal_size_limit")?;
+//            pragma_i32(f, "synchronous")?;
+//            pragma_i32(f, "schema_version")?;
+//            pragma_i32(f, "user_version")?;
+//            Ok(())
+//        })?;
+//        writeln!(f)?;
+//
+//        // Display accumulated metrics.
+//        writeln!(f, "Metrics information:")?;
+//        writeln!(f)?;
+//        write!(f, "{:?}", *crate::metrics_store::METRICS_STORE)?;
+//        writeln!(f)?;
+//
+//        // Reminder: any additional information added to the `dump_state()` output needs to be
+//        // careful not to include confidential information (e.g. key material).
+//
         Ok(())
     }
 

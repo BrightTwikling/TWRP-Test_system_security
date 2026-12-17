@@ -65,9 +65,9 @@ use android_hardware_security_keymint::aidl::android::hardware::security::keymin
     HardwareAuthToken::HardwareAuthToken, HardwareAuthenticatorType::HardwareAuthenticatorType,
     SecurityLevel::SecurityLevel,
 };
-use android_security_metrics::aidl::android::security::metrics::{
-    Storage::Storage as MetricsStorage, StorageStats::StorageStats,
-};
+//use android_security_metrics::aidl::android::security::metrics::{
+//    Storage::Storage as MetricsStorage, StorageStats::StorageStats,
+//};
 use android_system_keystore2::aidl::android::system::keystore2::{
     Domain::Domain, KeyDescriptor::KeyDescriptor,
 };
@@ -1202,103 +1202,103 @@ impl KeystoreDB {
         Ok(conn)
     }
 
-    fn do_table_size_query(
-        &mut self,
-        storage_type: MetricsStorage,
-        query: &str,
-        params: &[&str],
-    ) -> Result<StorageStats> {
-        let (total, unused) = self.with_transaction(TransactionBehavior::Deferred, |tx| {
-            tx.query_row(query, params_from_iter(params), |row| Ok((row.get(0)?, row.get(1)?)))
-                .with_context(|| {
-                    ks_err!("get_storage_stat: Error size of storage type {}", storage_type.0)
-                })
-                .no_gc()
-        })?;
-        Ok(StorageStats { storage_type, size: total, unused_size: unused })
-    }
-
-    fn get_total_size(&mut self) -> Result<StorageStats> {
-        self.do_table_size_query(
-            MetricsStorage::DATABASE,
-            "SELECT page_count * page_size, freelist_count * page_size
-             FROM pragma_page_count('persistent'),
-                  pragma_page_size('persistent'),
-                  persistent.pragma_freelist_count();",
-            &[],
-        )
-    }
-
-    fn get_table_size(
-        &mut self,
-        storage_type: MetricsStorage,
-        schema: &str,
-        table: &str,
-    ) -> Result<StorageStats> {
-        self.do_table_size_query(
-            storage_type,
-            "SELECT pgsize,unused FROM dbstat(?1)
-             WHERE name=?2 AND aggregate=TRUE;",
-            &[schema, table],
-        )
-    }
+//    fn do_table_size_query(
+//        &mut self,
+//        storage_type: MetricsStorage,
+//        query: &str,
+//        params: &[&str],
+//    ) -> Result<StorageStats> {
+//        let (total, unused) = self.with_transaction(TransactionBehavior::Deferred, |tx| {
+//            tx.query_row(query, params_from_iter(params), |row| Ok((row.get(0)?, row.get(1)?)))
+//                .with_context(|| {
+//                    ks_err!("get_storage_stat: Error size of storage type {}", storage_type.0)
+//                })
+//                .no_gc()
+//        })?;
+//        Ok(StorageStats { storage_type, size: total, unused_size: unused })
+//    }
+//
+//    fn get_total_size(&mut self) -> Result<StorageStats> {
+//        self.do_table_size_query(
+//            MetricsStorage::DATABASE,
+//            "SELECT page_count * page_size, freelist_count * page_size
+//             FROM pragma_page_count('persistent'),
+//                  pragma_page_size('persistent'),
+//                  persistent.pragma_freelist_count();",
+//            &[],
+//        )
+//    }
+//
+//    fn get_table_size(
+//        &mut self,
+//        storage_type: MetricsStorage,
+//        schema: &str,
+//        table: &str,
+//    ) -> Result<StorageStats> {
+//        self.do_table_size_query(
+//            storage_type,
+//            "SELECT pgsize,unused FROM dbstat(?1)
+//             WHERE name=?2 AND aggregate=TRUE;",
+//            &[schema, table],
+//        )
+//    }
 
     /// Fetches a storage statistics atom for a given storage type. For storage
     /// types that map to a table, information about the table's storage is
     /// returned. Requests for storage types that are not DB tables return None.
-    pub fn get_storage_stat(&mut self, storage_type: MetricsStorage) -> Result<StorageStats> {
-        let _wp = wd::watch_millis_with("KeystoreDB::get_storage_stat", 500, storage_type);
-
-        match storage_type {
-            MetricsStorage::DATABASE => self.get_total_size(),
-            MetricsStorage::KEY_ENTRY => {
-                self.get_table_size(storage_type, "persistent", "keyentry")
-            }
-            MetricsStorage::KEY_ENTRY_ID_INDEX => {
-                self.get_table_size(storage_type, "persistent", "keyentry_id_index")
-            }
-            MetricsStorage::KEY_ENTRY_DOMAIN_NAMESPACE_INDEX => {
-                self.get_table_size(storage_type, "persistent", "keyentry_domain_namespace_index")
-            }
-            MetricsStorage::BLOB_ENTRY => {
-                self.get_table_size(storage_type, "persistent", "blobentry")
-            }
-            MetricsStorage::BLOB_ENTRY_KEY_ENTRY_ID_INDEX => {
-                self.get_table_size(storage_type, "persistent", "blobentry_keyentryid_index")
-            }
-            MetricsStorage::KEY_PARAMETER => {
-                self.get_table_size(storage_type, "persistent", "keyparameter")
-            }
-            MetricsStorage::KEY_PARAMETER_KEY_ENTRY_ID_INDEX => {
-                self.get_table_size(storage_type, "persistent", "keyparameter_keyentryid_index")
-            }
-            MetricsStorage::KEY_METADATA => {
-                self.get_table_size(storage_type, "persistent", "keymetadata")
-            }
-            MetricsStorage::KEY_METADATA_KEY_ENTRY_ID_INDEX => {
-                self.get_table_size(storage_type, "persistent", "keymetadata_keyentryid_index")
-            }
-            MetricsStorage::GRANT => self.get_table_size(storage_type, "persistent", "grant"),
-            MetricsStorage::AUTH_TOKEN => {
-                // Since the table is actually a BTreeMap now, unused_size is not meaningfully
-                // reportable
-                // Size provided is only an approximation
-                Ok(StorageStats {
-                    storage_type,
-                    size: (self.perboot.auth_tokens_len() * std::mem::size_of::<AuthTokenEntry>())
-                        as i32,
-                    unused_size: 0,
-                })
-            }
-            MetricsStorage::BLOB_METADATA => {
-                self.get_table_size(storage_type, "persistent", "blobmetadata")
-            }
-            MetricsStorage::BLOB_METADATA_BLOB_ENTRY_ID_INDEX => {
-                self.get_table_size(storage_type, "persistent", "blobmetadata_blobentryid_index")
-            }
-            _ => Err(anyhow::Error::msg(format!("Unsupported storage type: {}", storage_type.0))),
-        }
-    }
+//    pub fn get_storage_stat(&mut self, storage_type: MetricsStorage) -> Result<StorageStats> {
+//        let _wp = wd::watch_millis_with("KeystoreDB::get_storage_stat", 500, storage_type);
+//
+//        match storage_type {
+//            MetricsStorage::DATABASE => self.get_total_size(),
+//            MetricsStorage::KEY_ENTRY => {
+//                self.get_table_size(storage_type, "persistent", "keyentry")
+//            }
+//            MetricsStorage::KEY_ENTRY_ID_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "keyentry_id_index")
+//            }
+//            MetricsStorage::KEY_ENTRY_DOMAIN_NAMESPACE_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "keyentry_domain_namespace_index")
+//            }
+//            MetricsStorage::BLOB_ENTRY => {
+//                self.get_table_size(storage_type, "persistent", "blobentry")
+//            }
+//            MetricsStorage::BLOB_ENTRY_KEY_ENTRY_ID_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "blobentry_keyentryid_index")
+//            }
+//            MetricsStorage::KEY_PARAMETER => {
+//                self.get_table_size(storage_type, "persistent", "keyparameter")
+//            }
+//            MetricsStorage::KEY_PARAMETER_KEY_ENTRY_ID_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "keyparameter_keyentryid_index")
+//            }
+//            MetricsStorage::KEY_METADATA => {
+//                self.get_table_size(storage_type, "persistent", "keymetadata")
+//            }
+//            MetricsStorage::KEY_METADATA_KEY_ENTRY_ID_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "keymetadata_keyentryid_index")
+//            }
+//            MetricsStorage::GRANT => self.get_table_size(storage_type, "persistent", "grant"),
+//            MetricsStorage::AUTH_TOKEN => {
+//                // Since the table is actually a BTreeMap now, unused_size is not meaningfully
+//                // reportable
+//                // Size provided is only an approximation
+//                Ok(StorageStats {
+//                    storage_type,
+//                    size: (self.perboot.auth_tokens_len() * std::mem::size_of::<AuthTokenEntry>())
+//                        as i32,
+//                    unused_size: 0,
+//                })
+//            }
+//            MetricsStorage::BLOB_METADATA => {
+//                self.get_table_size(storage_type, "persistent", "blobmetadata")
+//            }
+//            MetricsStorage::BLOB_METADATA_BLOB_ENTRY_ID_INDEX => {
+//                self.get_table_size(storage_type, "persistent", "blobmetadata_blobentryid_index")
+//            }
+//            _ => Err(anyhow::Error::msg(format!("Unsupported storage type: {}", storage_type.0))),
+//        }
+//    }
 
     /// Return the top `max_usize` uids by numbers of keys owned, together with their key
     /// count. Only return uids that own more than `min_key_count` keys.
